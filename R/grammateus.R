@@ -357,6 +357,100 @@ grammateus_plot_spec <- function(
   spec
 }
 
+#' Build a Grammateus scientific bar-chart plot spec
+#'
+#' `grammateus_bar_chart_spec()` is a small, governed convenience wrapper for
+#' quantitative bar charts. It keeps performance and QC comparison plots on the
+#' same `ReportPlot` contract while requiring finite, non-negative numeric
+#' values and explicit scientific axis labels.
+#'
+#' @param data Tidy data frame containing the bar-chart rows.
+#' @param plot_id Stable lower-snake-case plot identifier. Must start with
+#'   `plot_`.
+#' @param category Column name for the x-axis categories.
+#' @param value Column name for the numeric bar height.
+#' @param fill Optional column name for grouped/fill colouring.
+#' @param caption Scientific plot caption.
+#' @param y_label Y-axis label.
+#' @param y_unit Optional Y-axis unit such as `MiB/s`, `seconds`, or `GiB`.
+#' @param x_label X-axis label.
+#' @param value_semantics One of `counts`, `percentages`, `rates`, or
+#'   `normalized_measurements`.
+#' @inheritParams grammateus_plot_spec
+#'
+#' @return A `flounder_grammateus_plot_spec` object suitable for
+#'   `grammateus_render_plot()`.
+#'
+#' @export
+grammateus_bar_chart_spec <- function(
+    data,
+    plot_id,
+    category,
+    value,
+    fill = NULL,
+    caption,
+    y_label,
+    y_unit = NULL,
+    x_label = "Strategy",
+    value_semantics = "rates",
+    theme = "mnemosyne_scientific",
+    palette = "mnemosyne_quantitative",
+    output = list(width_mm = 170, height_mm = 95, dpi = 300,
+                  formats = c("svg", "png")),
+    source_hash = NULL,
+    produced_by = "floundeR",
+    producer_version = NULL,
+    produced_at_utc = Sys.time(),
+    run_id = NULL) {
+  if (!is.data.frame(data)) {
+    stop("data must be a data frame.", call. = FALSE)
+  }
+  category <- .grammateus_required_text(category, "category")
+  value <- .grammateus_required_text(value, "value")
+  missing <- setdiff(c(category, value, fill), names(data))
+  if (length(missing) > 0L) {
+    stop(
+      "Bar-chart data is missing required column(s): ",
+      paste(missing, collapse = ", "),
+      call. = FALSE
+    )
+  }
+  if (!is.numeric(data[[value]])) {
+    stop("Bar-chart value column must be numeric.", call. = FALSE)
+  }
+  if (any(!is.finite(data[[value]]) | data[[value]] < 0, na.rm = FALSE)) {
+    stop(
+      "Bar-chart values must be finite and non-negative.",
+      call. = FALSE
+    )
+  }
+  plot_data <- data[, unique(c(category, value, fill)), drop = FALSE]
+  mappings <- list(x = category, y = value)
+  if (!is.null(fill)) {
+    mappings$fill <- fill
+  }
+  grammateus_plot_spec(
+    plot_id = plot_id,
+    plot_type = "bar",
+    data = plot_data,
+    mappings = mappings,
+    axes = list(
+      x = list(label = x_label),
+      y = list(label = y_label, unit = y_unit)
+    ),
+    caption = caption,
+    theme = theme,
+    palette = palette,
+    output = output,
+    bar_value_semantics = value_semantics,
+    source_hash = source_hash,
+    produced_by = produced_by,
+    producer_version = producer_version,
+    produced_at_utc = produced_at_utc,
+    run_id = run_id
+  )
+}
+
 #' @rdname grammateus_plot_spec
 #' @export
 grammateus_render_plot <- function(

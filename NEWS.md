@@ -1,3 +1,10 @@
+# floundeR 0.22.0
+
+* Added `grammateus_bar_chart_spec()` for governed, ggplot2-backed scientific
+  bar-chart specifications that validate finite non-negative quantitative
+  values and provide a simple bridge for DASObjectStore performance benchmark
+  plots.
+
 # floundeR 0.21.21
 
 * Updated the ONT Zymo PAU85136 real-data QC workflow to prefer

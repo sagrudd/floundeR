@@ -26,6 +26,71 @@ test_that("grammateus_plot_spec builds a ReportPlot-shaped line spec", {
   expect_equal(spec$provenance$produced_at_utc, "2026-06-14T10:00:00Z")
 })
 
+test_that("grammateus_bar_chart_spec builds scientifically labelled bar specs", {
+  rows <- data.frame(
+    strategy = c("ssd-overlap-drain c2", "direct-hdd c2"),
+    aggregate_mib_per_second = c(425.5, 318.2),
+    route = c("ssd-overlap-drain", "direct-hdd"),
+    stringsAsFactors = FALSE
+  )
+
+  spec <- grammateus_bar_chart_spec(
+    rows,
+    plot_id = "plot_strategy_landing_rate",
+    category = "strategy",
+    value = "aggregate_mib_per_second",
+    fill = "route",
+    caption = "Aggregate landing rate by tested DAS strategy.",
+    y_label = "Aggregate landing rate",
+    y_unit = "MiB/s",
+    x_label = "Tested strategy",
+    produced_at_utc = "2026-07-08T12:00:00Z",
+    run_id = "performance-test-fixture"
+  )
+
+  expect_s3_class(spec, "flounder_grammateus_plot_spec")
+  expect_equal(spec$plot_type, "bar")
+  expect_equal(spec$bar_value_semantics, "rates")
+  expect_equal(spec$mappings$x, "strategy")
+  expect_equal(spec$mappings$y, "aggregate_mib_per_second")
+  expect_equal(spec$mappings$fill, "route")
+  expect_equal(spec$axes$y$label, "Aggregate landing rate")
+  expect_equal(spec$axes$y$unit, "MiB/s")
+  expect_equal(spec$theme, "mnemosyne_scientific")
+  expect_match(spec$provenance$source_hash, "^sha256:[0-9a-f]{64}$")
+})
+
+test_that("grammateus_bar_chart_spec rejects unsuitable benchmark values", {
+  rows <- data.frame(strategy = "ssd-overlap-drain", rate = -1)
+
+  expect_error(
+    grammateus_bar_chart_spec(
+      rows,
+      plot_id = "plot_bad_strategy_rate",
+      category = "strategy",
+      value = "rate",
+      caption = "Bad strategy rate.",
+      y_label = "Rate",
+      y_unit = "MiB/s"
+    ),
+    "finite and non-negative"
+  )
+
+  rows$rate <- "fast"
+  expect_error(
+    grammateus_bar_chart_spec(
+      rows,
+      plot_id = "plot_bad_strategy_rate",
+      category = "strategy",
+      value = "rate",
+      caption = "Bad strategy rate.",
+      y_label = "Rate",
+      y_unit = "MiB/s"
+    ),
+    "must be numeric"
+  )
+})
+
 test_that("grammateus_render_plot executes the controlled local R backend", {
   skip_if_not(capabilities("png"))
   skip_if_not_installed("svglite")
